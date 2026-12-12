@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قِطاع — Semester 1 · CT</title>
+<meta name="description" content="Semester 1 radiography study app: Basic CT Radiography, cards with Arabic, recall, quiz, notes, offline.">
+<meta name="theme-color" content="#0A0C0F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="قِطاع">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header id="top">
+  <div class="brand">
+    <div class="logo">قِطاع<span>.</span></div>
+    <div class="sub">Semester 1 · CT</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="chip" id="pomo-chip">Focus</button>
+  <div class="chip"><span id="ov">0%</span></div>
+  <div class="chip"><span class="dot" id="netdot"></span><span id="nettxt">online</span></div>
+</header>
+
+<main id="view"></main>
+
+<nav id="tabbar">
+  <button data-tab="study"><span class="ic">&#9636;</span>Study</button>
+  <button data-tab="recall"><span class="ic">&#8635;</span>Recall</button>
+  <button data-tab="quiz"><span class="ic">&#10067;</span>Quiz</button>
+  <button data-tab="notes"><span class="ic">&#9998;</span>Notes</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div id="pomo">
+  <div class="mode" id="pomo-mode">Focus 25</div>
+  <div class="time" id="pomo-time">25:00</div>
+  <div class="btnrow">
+    <button class="btn primary" id="pomo-start">Start</button>
+    <button class="btn" id="pomo-reset">Reset</button>
+    <button class="btn ghost" id="pomo-close">Close</button>
+  </div>
+  <p class="tiny muted" style="text-align:center;margin:12px 0 0">Keeps time even when the screen is locked.</p>
+</div>
+
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
