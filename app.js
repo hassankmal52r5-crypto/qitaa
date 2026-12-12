@@ -28,20 +28,35 @@
     sub.lectures.forEach(function (lec) {
       lec.sub = sub;
       LECS.push(lec);
-      lec.sections.forEach(function (sec, si) {
-        sec.cards.forEach(function (c, ci) {
-          ALL.push({ id: lec.id + '-' + si + '-' + ci, lec: lec.id, si: si, ci: ci, c: c, sec: sec, lecObj: lec });
-        });
+      lec.cards.forEach(function (c, ci) {
+        ALL.push({ id: lec.id + '-' + c.n, lec: lec.id, ci: ci, c: c, lecObj: lec });
       });
     });
   });
+  /* one-time migration: old per-term cards (L1-2-3) -> slide cards (L1-7) */
+  var OLDMAP = {"L1-0-0":"L1-1","L1-0-1":"L1-5","L1-0-2":"L1-5","L1-0-4":"L1-6","L1-1-0":"L1-7","L1-1-1":"L1-7","L1-1-2":"L1-7","L1-2-2":"L1-10","L1-3-0":"L1-11","L1-3-1":"L1-11","L1-3-2":"L1-11","L1-3-3":"L1-11","L1-4-1":"L1-10","L1-4-2":"L1-9","L1-4-3":"L1-5","L1-4-4":"L1-11","L1-4-5":"L1-9","L1-4-6":"L1-13","L1-4-7":"L1-6","L1-4-8":"L1-14","L1-4-9":"L1-9","L1-4-10":"L1-15","L1-4-12":"L1-4","L1-5-0":"L1-12","L1-5-1":"L1-12","L1-6-0":"L1-13","L1-6-1":"L1-13","L1-6-2":"L1-5","L1-6-3":"L1-13","L1-7-0":"L1-14","L1-7-1":"L1-14","L1-8-0":"L1-18","L1-8-1":"L1-18","L1-8-2":"L1-18","L1-8-3":"L1-18","L1-8-4":"L1-18","L1-8-5":"L1-18","L1-9-0":"L1-19","L1-9-1":"L1-20","L1-10-1":"L1-23","L1-12-0":"L1-31","L1-12-2":"L1-31","L1-16-2":"L1-1","L2-0-0":"L2-1","L2-0-1":"L2-2","L2-0-2":"L2-2","L2-0-3":"L2-2","L2-1-3":"L2-6","L2-1-4":"L2-6","L2-2-0":"L2-7","L2-2-2":"L2-2","L2-2-3":"L2-2","L2-3-0":"L2-7","L2-3-1":"L2-7","L2-3-3":"L2-11","L2-3-4":"L2-11","L2-3-5":"L2-11","L2-3-6":"L2-12","L2-5-4":"L2-11","L2-6-2":"L2-18","L2-6-3":"L2-18","L2-6-4":"L2-18","L2-6-5":"L2-18","L2-6-6":"L2-18","L2-6-7":"L2-18","L2-6-8":"L2-18","L2-6-9":"L2-18","L2-6-10":"L2-18","L2-7-0":"L2-19","L2-7-1":"L2-19","L2-7-3":"L2-20","L2-7-4":"L2-20","L2-7-5":"L2-22","L2-7-6":"L2-22","L2-7-7":"L2-23","L2-7-8":"L2-23","L2-8-0":"L2-24","L2-8-2":"L2-26","L2-8-3":"L2-26","L2-8-4":"L2-26","L2-8-5":"L2-26","L2-9-0":"L2-28","L2-9-2":"L2-30","L2-10-0":"L2-37","L2-10-1":"L2-37","L2-10-2":"L2-37","L2-10-3":"L2-37","L2-10-6":"L2-33","L2-11-0":"L2-46","L3-0-0":"L3-3","L3-0-1":"L3-3","L3-0-2":"L3-3","L3-0-3":"L3-4","L3-0-5":"L3-5","L3-1-0":"L3-6","L3-1-1":"L3-6","L3-1-2":"L3-6","L3-1-3":"L3-2","L3-1-6":"L3-8","L3-2-0":"L3-4","L3-2-4":"L3-12","L3-3-1":"L3-13","L3-3-2":"L3-14","L3-3-3":"L3-14","L3-3-4":"L3-14","L3-3-7":"L3-15","L3-3-9":"L3-17","L3-4-0":"L3-19","L3-4-1":"L3-19","L3-4-2":"L3-19","L3-4-3":"L3-20","L3-4-4":"L3-20","L3-5-0":"L3-22","L3-5-1":"L3-24","L3-5-2":"L3-25","L3-6-0":"L3-28","L3-6-1":"L3-28","L3-6-2":"L3-29","L3-6-3":"L3-29","L3-6-4":"L3-30","L3-6-5":"L3-30","L3-6-6":"L3-25","L3-6-7":"L3-32","L3-6-8":"L3-32","L3-7-0":"L3-37","L3-8-0":"L3-1","L3-8-1":"L3-9","L3-8-2":"L3-1","RB1-1-1":"RB1-5","RB1-1-2":"RB1-6","RB1-1-3":"RB1-9","RB1-3-1":"RB1-6","RB1-3-2":"RB1-6","RB1-3-3":"RB1-6","RB1-3-4":"RB1-6","RB1-3-5":"RB1-6","RB1-4-0":"RB1-9","RB1-4-1":"RB1-9","RB1-5-1":"RB1-12","RB1-5-2":"RB1-12","RB1-5-3":"RB1-12","RB1-6-1":"RB1-12","RB1-6-2":"RB1-12","RB1-6-3":"RB1-14","RB1-6-4":"RB1-14","RB1-6-5":"RB1-12","RB1-6-6":"RB1-14","RB1-7-0":"RB1-13","RB1-7-1":"RB1-16","RB1-7-2":"RB1-14","RB1-7-4":"RB1-19","RB1-9-0":"RB1-13","RB1-9-1":"RB1-22","RB1-9-2":"RB1-22","RB1-9-3":"RB1-22","RB1-9-4":"RB1-22","RB1-9-5":"RB1-22","RB1-10-2":"RB1-26","RB1-10-4":"RB1-26","RB1-11-1":"RB1-27","RB1-12-0":"RB1-28","RB1-12-3":"RB1-28","RB1-12-4":"RB1-28","RB2-0-0":"RB2-4","RB2-0-1":"RB2-4","RB2-0-3":"RB2-5","RB2-1-3":"RB2-16","RB2-2-0":"RB2-8","RB2-2-1":"RB2-8","RB2-2-2":"RB2-7","RB2-2-3":"RB2-8","RB2-2-5":"RB2-9","RB2-3-0":"RB2-6","RB2-3-1":"RB2-10","RB2-3-3":"RB2-10","RB2-3-4":"RB2-10","RB2-4-0":"RB2-24","RB2-4-1":"RB2-15","RB2-4-4":"RB2-16","RB2-4-7":"RB2-18","RB2-4-8":"RB2-19","RB2-4-9":"RB2-18","RB2-5-1":"RB2-17","RB2-5-3":"RB2-21","RB2-6-0":"RB2-22","RB2-6-2":"RB2-17","RB2-6-4":"RB2-24","RB2-7-7":"RB2-29","RB2-7-8":"RB2-31","RB3-0-0":"RB3-4","RB3-0-1":"RB3-4","RB3-1-0":"RB3-4","RB3-1-1":"RB3-5","RB3-1-2":"RB3-27","RB3-1-3":"RB3-5","RB3-2-0":"RB3-7","RB3-2-1":"RB3-9","RB3-2-2":"RB3-9","RB3-2-3":"RB3-15","RB3-3-0":"RB3-11","RB3-3-1":"RB3-13","RB3-4-2":"RB3-12","RB3-4-3":"RB3-12","RB3-5-2":"RB3-17","RB3-6-0":"RB3-3","RB3-6-3":"RB3-21","RB3-6-7":"RB3-24","RB3-7-0":"RB3-25","RB3-8-1":"RB3-28","RB4-1-2":"RB4-6","RB4-1-3":"RB4-6","RB4-1-4":"RB4-6","RB4-2-3":"RB4-11","RB4-2-4":"RB4-11","RB4-3-0":"RB4-12","RB4-3-1":"RB4-9","RB4-4-2":"RB4-5","RB4-4-4":"RB4-8","RB4-5-1":"RB4-5","RB4-5-2":"RB4-22","RB4-5-3":"RB4-4","RB4-5-5":"RB4-25","RB4-6-0":"RB4-27"};
+  function migrate() {
+    var changed = false;
+    ['known', 'ar'].forEach(function (b) {
+      var box = S[b] || {};
+      Object.keys(box).forEach(function (k) {
+        if (!/^[A-Z]+\d*-\d+-\d+$/.test(k)) return;
+        var to = OLDMAP[k];
+        if (to && BY_ID[to] && !box[to]) { box[to] = box[k]; }
+        delete box[k];
+        changed = true;
+      });
+      S[b] = box;
+    });
+    if (changed) saveNow();
+  }
+
   var BY_ID = {}, LEC_BY_ID = {};
   ALL.forEach(function (x) { BY_ID[x.id] = x; });
   LECS.forEach(function (l) { LEC_BY_ID[l.id] = l; });
   if (!S.noteLec) S.noteLec = LECS.length ? LECS[0].id : null;
 
-  function lecCards(lid) { return ALL.filter(function (x) { return x.lec === lid; }); }
-  function pctOf(list) {
+  function lecCards(lid) { return ALL.filter(function (x) { return x.lec === lid; }); }  function pctOf(list) {
     if (!list.length) return 0;
     var n = list.filter(function (x) { return S.known[x.id]; }).length;
     return Math.round((n / list.length) * 100);
@@ -51,6 +66,22 @@
   function subjPct(sid) { return pctOf(subjCards(sid)); }
   function overallPct() { return pctOf(ALL); }
   function lecById(id) { return LEC_BY_ID[id] || null; }
+
+  var figPacksLoaded = {};
+  function ensureFigs(sid, cb) {
+    var packs = (D.figs && D.figs[sid]) || [];
+    if (!packs.length || figPacksLoaded[sid]) { if (cb) cb(); return; }
+    figPacksLoaded[sid] = true;
+    var i = 0;
+    (function next() {
+      if (i >= packs.length) { if (cb) cb(); return; }
+      var s = document.createElement('script');
+      s.src = packs[i++];
+      s.onload = next;
+      s.onerror = next;
+      document.head.appendChild(s);
+    })();
+  }
   function subjById(id) { for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].id === id) return SUBJECTS[i]; return null; }
 
   /* ---------------- utils ---------------- */
@@ -105,14 +136,14 @@
       var q = searchQ.trim().toLowerCase();
       var hits = ALL.filter(function (x) {
         var c = x.c;
-        return (c.k + ' ' + c.v + ' ' + (c.kAr || '') + ' ' + (c.vAr || '')).toLowerCase().indexOf(q) >= 0;
+        return (c.t + ' ' + c.b.join(' ') + ' ' + (c.tAr || '') + ' ' + (c.bAr || []).join(' ')).toLowerCase().indexOf(q) >= 0;
       }).slice(0, 40);
       h += '<div class="h"><h2>' + hits.length + ' result' + (hits.length === 1 ? '' : 's') + '</h2><div class="rule"></div></div>';
       if (!hits.length) h += '<p class="empty">Nothing matches that. Try a shorter word.</p>';
       hits.forEach(function (x) {
-        h += '<button class="hit" data-goto="' + x.id + '"><div class="k">' + esc(x.c.k) + '</div>' +
-          '<div class="v">' + esc(x.c.v) + '</div>' +
-          '<div class="where">' + esc(x.lecObj.sub.name) + ' · ' + esc(x.lecObj.id) + ' · ' + esc(x.sec.title) + '</div></button>';
+        h += '<button class="hit" data-goto="' + x.id + '"><div class="k">' + esc(x.c.t) + '</div>' +
+          '<div class="v">' + esc(x.c.b.join(' · ')) + '</div>' +
+          '<div class="where">' + esc(x.lecObj.sub.name) + ' · slide ' + x.c.n + '</div></button>';
       });
       return h;
     }
@@ -153,7 +184,7 @@
       h += '<button class="lec' + (lp >= 100 ? ' done' : '') + '" data-lec="' + lec.id + '">' +
         '<div class="num">' + String(lec.n).padStart(2, '0') + '</div>' +
         '<div class="body"><div class="t">' + esc(lec.title) + '</div>' +
-        '<div class="m">' + lec.sections.reduce(function (a, s) { return a + s.cards.length; }, 0) + ' cards</div></div>' +
+        '<div class="m">' + lec.cards.length + ' cards</div></div>' +
         ring(lp) + '</button>';
     });
     return h;
@@ -180,22 +211,35 @@
       }
       h += '</div>';
     }
-    lec.sections.forEach(function (sec, si) {
-      h += '<div class="sec"><h3>' + esc(sec.title) + '</h3><div class="ar">' + esc(sec.titleAr || '') + '</div></div>';
-      sec.cards.forEach(function (c, ci) {
-        var id = lec.id + '-' + si + '-' + ci;
-        var showAr = !!S.ar[id];
-        var known = !!S.known[id];
-        h += '<div class="kcard' + (known ? ' known' : '') + '" id="card-' + id + '" data-card="' + id + '">' +
-          '<div class="row"><div class="k">' + esc(c.k) + '</div>' +
-          '<div class="pill"><button data-lang="en" data-id="' + id + '" class="' + (showAr ? '' : 'on') + '">EN</button>' +
-          '<button data-lang="ar" data-id="' + id + '" class="' + (showAr ? 'on' : '') + '">ع</button></div></div>' +
-          '<div class="v">' + esc(c.v) + '</div>' +
-          '<div class="ar" ' + (showAr ? '' : 'hidden') + '><span class="ark">' + esc(c.kAr || '') + '</span>' + esc(c.vAr || '') + '</div>' +
-          '<div class="row" style="margin-top:9px;justify-content:flex-end">' +
-          '<button class="kbtn" data-known="' + id + '" aria-label="Mark known">' + (known ? '&#10003;' : '&#9675;') + '</button></div>' +
-          '</div>';
-      });
+    lec.cards.forEach(function (c) {
+      var id = lec.id + '-' + c.n;
+      var showAr = !!S.ar[id];
+      var known = !!S.known[id];
+      var figHtml = '';
+      var figKeys = c.f || [];
+      if (figKeys.length) {
+        figHtml = figKeys.map(function (k) {
+          var src = (window.FIGS || {})[k];
+          return src
+            ? '<figure class="fig"><img src="' + src + '" alt="slide ' + c.n + ' figure" loading="lazy"></figure>'
+            : '<figure class="fig pending"><div class="ph">figure loading…</div></figure>';
+        }).join('');
+      }
+      h += '<div class="kcard' + (known ? ' known' : '') + '" id="card-' + id + '" data-card="' + id + '">' +
+        '<div class="row"><div class="sn">Slide ' + c.n + '</div>' +
+        '<div class="pill"><button data-lang="en" data-id="' + id + '" class="' + (showAr ? '' : 'on') + '">EN</button>' +
+        '<button data-lang="ar" data-id="' + id + '" class="' + (showAr ? 'on' : '') + '">ع</button></div></div>' +
+        '<div class="k">' + esc(c.t) + '</div>' +
+        (c.b.length ? '<ul class="bul">' + c.b.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        (c.a.length ? '<div class="abbr">' + c.a.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+        figHtml +
+        '<div class="ar" ' + (showAr ? '' : 'hidden') + '><div class="ark">' + esc(c.tAr) + '</div>' +
+        (c.bAr.length ? '<ul class="bul">' + c.bAr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        (c.aAr.length ? '<div class="abbr">' + c.aAr.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+        '</div>' +
+        '<div class="row" style="margin-top:9px;justify-content:flex-end">' +
+        '<button class="kbtn" data-known="' + id + '" aria-label="Mark known">' + (known ? '&#10003;' : '&#9675;') + '</button></div>' +
+        '</div>';
     });
     h += '<div class="btnrow"><button class="btn primary" data-quizlec="' + lec.id + '">Quiz this lecture</button></div>';
     h += '<div style="height:8px"></div>';
@@ -250,10 +294,11 @@
     var x = BY_ID[recall.queue[recall.i]];
     if (!x) { recall.i++; return viewRecall(); }
     var h2 = '<div class="tiny muted" style="letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px">' +
-      esc(x.lecObj.sub.code) + ' ' + esc(x.lecObj.id) + ' · ' + esc(x.sec.title) + ' · ' + (recall.i + 1) + '/' + recall.queue.length + '</div>' +
-      '<div class="card big"><div class="q">' + esc(x.c.k) + '</div>';
+      esc(x.lecObj.sub.code) + ' ' + esc(x.lecObj.id) + ' · slide ' + x.c.n + ' · ' + (recall.i + 1) + '/' + recall.queue.length + '</div>' +
+      '<div class="card big"><div class="q">' + esc(x.c.t) + '</div>';
     if (recall.shown) {
-      h2 += '<div class="a">' + esc(x.c.v) + '<div class="aar">' + esc(x.c.vAr || '') + '</div></div>';
+      h2 += '<div class="a"><ul class="bul">' + x.c.b.map(function (y) { return '<li>' + esc(y) + '</li>'; }).join('') + '</ul>' +
+        '<div class="aar"><ul class="bul">' + (x.c.bAr || []).map(function (y) { return '<li>' + esc(y) + '</li>'; }).join('') + '</ul></div></div>';
     }
     h2 += '</div>';
     if (!recall.shown) {
@@ -405,10 +450,16 @@
     if (!t) return;
 
     if (t.hasAttribute('data-tab')) { setTab(t.getAttribute('data-tab')); return; }
-    if (t.hasAttribute('data-sub')) { route = { name: 'subject', sid: t.getAttribute('data-sub') }; tab = 'study'; markTab('study'); render(); return; }
+    if (t.hasAttribute('data-sub')) { var sid0 = t.getAttribute('data-sub'); route = { name: 'subject', sid: sid0 }; tab = 'study'; markTab('study'); render(); ensureFigs(sid0, function () {}); return; }
     if (t.hasAttribute('data-home')) { route = { name: 'home' }; render(); return; }
     if (t.hasAttribute('data-lec')) {
-      curLec = t.getAttribute('data-lec'); route = { name: 'lecture' }; tab = 'study'; markTab('study'); render(); return;
+      var lid = t.getAttribute('data-lec');
+      curLec = lid; route = { name: 'lecture' }; tab = 'study'; markTab('study'); render();
+      ensureFigs(lecById(lid).sub.id, function () {
+        if (route.name !== 'lecture' || curLec !== lid) return;
+        var y = window.scrollY; render(); window.scrollTo(0, y);
+      });
+      return;
     }
     if (t.hasAttribute('data-lang')) {
       var id = t.getAttribute('data-id'), lang = t.getAttribute('data-lang');
@@ -504,6 +555,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     markTab('study');
+    migrate();
     var m = (location.search || '').match(/[?&]lec=([A-Z0-9]+)/);
     if (m && lecById(m[1])) { curLec = m[1]; route = { name: 'lecture' }; }
     el('pomo-chip').addEventListener('click', function () { openPomo(true); });
