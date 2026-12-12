@@ -369,6 +369,9 @@
   }
 
   /* ---------------- notes ---------------- */
+  function slideRefs(s) {
+    return esc(s).replace(/\[\[(\d+)\]\]/g, '<sup class="sn">$1</sup>');
+  }
   function viewNotes() {
     var h = '<div class="h"><h2>Notes</h2><div class="rule"></div></div>';
     h += '<div class="card" style="padding:12px 14px">' +
@@ -383,7 +386,28 @@
     });
     h += '</select></div>';
     var nlec = lecById(S.noteLec);
-    if (nlec) {
+    if (nlec && nlec.prose && nlec.prose.length) {
+      h += '<div class="h"><h2>ملاحظات المحاضرة</h2><div class="rule"></div></div>';
+      h += '<div class="card prose" dir="rtl" lang="ar">';
+      nlec.prose.forEach(function (bl) {
+        if (bl.h) h += '<h3 class="ph">' + esc(bl.h) + '</h3>';
+        else h += '<p class="pp">' + slideRefs(bl.p) + '</p>';
+      });
+      h += '</div>';
+      h += '<details class="kpwrap"><summary>النقاط شريحة بشريحة <span class="tiny muted">' + nlec.cards.length + ' شرائح</span></summary>';
+      h += '<div class="card" style="padding:6px 14px">';
+      nlec.cards.forEach(function (c) {
+        var k = (c.b && c.b[0]) || '';
+        var kAr = (c.bAr && c.bAr[0]) || '';
+        h += '<div class="kp"><span class="kpn">' + c.n + '</span><div class="kpc"><div class="kpt">' + esc(c.t) + '</div>' +
+          (k ? '<div class="kpb">' + esc(k) + '</div>' : '') +
+          (c.tAr ? '<div class="kpa" dir="rtl">' + esc(c.tAr) + '</div>' : '') +
+          (kAr ? '<div class="kpa" dir="rtl">' + esc(kAr) + '</div>' : '') +
+          '</div></div>';
+      });
+      h += '</div></details>';
+      h += '<div class="h"><h2>Your own notes</h2><div class="rule"></div></div>';
+    } else if (nlec) {
       h += '<div class="h"><h2>Key points</h2><div class="rule"></div></div>';
       h += '<div class="card" style="padding:6px 14px">';
       nlec.cards.forEach(function (c) {
