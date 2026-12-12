@@ -1,5 +1,5 @@
 /* Qitaa service worker — offline app shell */
-var CACHE = 'qitaa-v13';
+var CACHE = 'qitaa-v14';
 var ASSETS = [
   './',
   './index.html',
@@ -11,24 +11,28 @@ var ASSETS = [
   './content-ct.js',
   './content-rb.js',
   './content-np.js',
-  './figs-ct-1.js',
-  './figs-ct-2.js',
-  './figs-ct-3.js',
-  './figs-ct-4.js',
-  './figs-ct-5.js',
-  './figs-ct-6.js',
-  './figs-ct-a.js',
-  './figs-ct-b.js',
-  './figs-ct-c.js',
-  './figs-ct-d.js',
-  './figs-np-1.js',
-  './figs-np-2.js',
-  './figs-np-3.js',
-  './figs-np-4.js',
-  './figs-np-5.js',
-  './figs-rb-1.js',
-  './figs-rb-2.js',
-  './figs-rb-3.js'
+  './figs-ct-g2-1.js',
+  './figs-ct-g2-2.js',
+  './figs-ct-g2-3.js',
+  './figs-ct-g2-4.js',
+  './figs-ct-g2-5.js',
+  './figs-ct-g2-6.js',
+  './figs-ct-g2-7.js',
+  './figs-rb-g2-1.js',
+  './figs-rb-g2-2.js',
+  './figs-rb-g2-3.js',
+  './figs-rb-g2-4.js',
+  './figs-rb-g2-5.js',
+  './figs-np-g2-1.js',
+  './figs-np-g2-2.js',
+  './figs-np-g2-3.js',
+  './figs-np-g2-4.js',
+  './figs-np-g2-5.js',
+  './figs-np-g2-6.js',
+  './figs-np-g2-7.js',
+  './figs-np-g2-8.js',
+  './figs-np-g2-9.js',
+  './figs-np-g2-10.js'
 ];
 
 self.addEventListener('install', function (e) {
