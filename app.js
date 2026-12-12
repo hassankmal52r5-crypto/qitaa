@@ -391,7 +391,7 @@
       h += '<div class="card prose" dir="rtl" lang="ar">';
       nlec.prose.forEach(function (bl) {
         if (bl.h) h += '<h3 class="ph">' + esc(bl.h) + '</h3>';
-        else h += '<p class="pp">' + slideRefs(bl.p) + '</p>';
+        if (bl.p) h += '<p class="pp">' + slideRefs(bl.p) + '</p>';
       });
       h += '</div>';
       h += '<details class="kpwrap"><summary>النقاط شريحة بشريحة <span class="tiny muted">' + nlec.cards.length + ' شرائح</span></summary>';
