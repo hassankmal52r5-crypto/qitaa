@@ -73,15 +73,15 @@
     var packs = (D.figs && D.figs[sid]) || [];
     if (!packs.length || figPacksLoaded[sid]) { if (cb) cb(); return; }
     figPacksLoaded[sid] = true;
-    var i = 0;
-    (function next() {
-      if (i >= packs.length) { if (cb) cb(); return; }
+    var left = packs.length;
+    function done() { left--; if (left <= 0 && cb) cb(); }
+    packs.forEach(function (p) {
       var s = document.createElement('script');
-      s.src = packs[i++];
-      s.onload = next;
-      s.onerror = function () { figFail[sid] = true; next(); };
+      s.src = p;
+      s.onload = done;
+      s.onerror = function () { figFail[sid] = true; done(); };
       document.head.appendChild(s);
-    })();
+    });
   }
   function subjById(id) { for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].id === id) return SUBJECTS[i]; return null; }
 
