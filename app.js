@@ -75,13 +75,20 @@
     figPacksLoaded[sid] = true;
     var left = packs.length;
     function done() { left--; if (left <= 0 && cb) cb(); }
-    packs.forEach(function (p) {
+    function add(p, retry) {
       var s = document.createElement('script');
-      s.src = p + '?d=2';
-      s.onload = done;
-      s.onerror = function () { figFail[sid] = true; done(); };
+      s.src = p + (retry ? '?r=' + Date.now() : '');
+      var fired = false;
+      s.onload = function () { if (!fired) { fired = true; done(); } };
+      s.onerror = function () { if (!fired) { fired = true; done(); } };
       document.head.appendChild(s);
-    });
+      if (!retry) {
+        setTimeout(function () {
+          if (!fired) { fired = true; done(); add(p, true); }
+        }, 2500);
+      }
+    }
+    packs.forEach(function (p) { add(p, false); });
   }
   function subjById(id) { for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].id === id) return SUBJECTS[i]; return null; }
 
