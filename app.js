@@ -377,7 +377,7 @@
       nlec.cards.forEach(function (c) {
         var k = (c.b && c.b[0]) || '';
         var kAr = (c.bAr && c.bAr[0]) || '';
-        h += '<div class="kp"><span class="kpn">' + c.n + '</span><div><div class="kpt">' + esc(c.t) + '</div>' +
+        h += '<div class="kp"><span class="kpn">' + c.n + '</span><div class="kpc"><div class="kpt">' + esc(c.t) + '</div>' +
           (k ? '<div class="kpb">' + esc(k) + '</div>' : '') +
           (c.tAr ? '<div class="kpa" dir="rtl">' + esc(c.tAr) + '</div>' : '') +
           (kAr ? '<div class="kpa" dir="rtl">' + esc(kAr) + '</div>' : '') +
