@@ -1,5 +1,5 @@
 /* Qitaa service worker — offline app shell */
-var CACHE = 'qitaa-v40';
+var CACHE = 'qitaa-v41';
 var ASSETS = [
   './',
   './index.html',
@@ -189,7 +189,11 @@ var ASSETS = [
   './content-ph.js',
   './figs-ph-g2-1.js',
   './figs-ph-g2-2.js',
-  './figs-ph-g2-3.js'
+  './figs-ph-g2-3.js',
+  './figs-ph-g2-4.js',
+  './figs-ph-g2-5.js',
+  './figs-ph-g2-6.js',
+  './figs-ph-g2-7.js',
 ];
 
 self.addEventListener('install', function (e) {
