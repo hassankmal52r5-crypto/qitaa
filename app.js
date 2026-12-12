@@ -604,6 +604,13 @@
     el('pomo-start').addEventListener('click', pomoStart);
     el('pomo-reset').addEventListener('click', pomoReset);
     render();
+    if (route.name === 'lecture' && curLec) {
+      var lid0 = curLec;
+      ensureFigs(lecById(lid0).sub.id, function () {
+        if (route.name !== 'lecture' || curLec !== lid0) return;
+        var sy = window.scrollY; render(); window.scrollTo(0, sy);
+      });
+    }
     drawPomo();
     setInterval(pomoTick, 1000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) pomoTick(); });
