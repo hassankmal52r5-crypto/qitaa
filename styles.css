@@ -254,3 +254,15 @@ textarea.note{
 .kcard figure.fig{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0f14}
 .kcard figure.fig img{display:block;width:100%;height:auto}
 .kcard figure.fig.pending .ph{padding:26px;text-align:center;color:var(--dim2);font-size:12px}
+
+/* generated lecture notes */
+.kp{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.kp:last-child{border-bottom:none}
+.kpn{flex:none;width:26px;height:22px;border-radius:6px;background:var(--surface2);border:1px solid var(--line2);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--dim2)}
+.kpt{font-weight:650;font-size:14.5px;line-height:1.35}
+.kpb{font-size:13.5px;color:var(--dim);margin-top:2px;line-height:1.5}
+.kpa{font-size:13px;color:var(--ar);margin-top:2px;line-height:1.6}
+
+.kpc{flex:1;min-width:0}
+.kp{align-items:flex-start}
