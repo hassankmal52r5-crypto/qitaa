@@ -4,12 +4,12 @@
 
   var D = window.QITAA;
   if (!D) { document.getElementById('view').innerHTML = '<p class="empty">Content failed to load.</p>'; return; }
-  var LECS = D.lectures;
+  var SUBJECTS = D.subjects || [];
   var QUIZ = D.quiz || {};
   var STORE = 'qitaa.v1';
 
   /* ---------------- state ---------------- */
-  var S = { known: {}, ar: {}, notes: {}, quiz: {}, pomo: null, noteLec: 'L1' };
+  var S = { known: {}, ar: {}, notes: {}, quiz: {}, pomo: null, noteLec: null };
   try {
     var raw = localStorage.getItem(STORE);
     if (raw) { var p = JSON.parse(raw); for (var k in p) if (p[k] !== undefined) S[k] = p[k]; }
@@ -17,35 +17,41 @@
   var saveT = 0;
   function save() {
     clearTimeout(saveT);
-    saveT = setTimeout(function () {
-      try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
-    }, 60);
+    saveT = setTimeout(function () { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 60);
   }
   function saveNow() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
 
   /* ---------------- index ---------------- */
   var ALL = [];
-  LECS.forEach(function (lec) {
-    lec.sections.forEach(function (sec, si) {
-      sec.cards.forEach(function (c, ci) {
-        ALL.push({ id: lec.id + '-' + si + '-' + ci, lec: lec.id, si: si, ci: ci, c: c, sec: sec, lecObj: lec });
+  var LECS = [];
+  SUBJECTS.forEach(function (sub) {
+    sub.lectures.forEach(function (lec) {
+      lec.sub = sub;
+      LECS.push(lec);
+      lec.sections.forEach(function (sec, si) {
+        sec.cards.forEach(function (c, ci) {
+          ALL.push({ id: lec.id + '-' + si + '-' + ci, lec: lec.id, si: si, ci: ci, c: c, sec: sec, lecObj: lec });
+        });
       });
     });
   });
-  var BY_ID = {};
+  var BY_ID = {}, LEC_BY_ID = {};
   ALL.forEach(function (x) { BY_ID[x.id] = x; });
+  LECS.forEach(function (l) { LEC_BY_ID[l.id] = l; });
+  if (!S.noteLec) S.noteLec = LECS.length ? LECS[0].id : null;
+
   function lecCards(lid) { return ALL.filter(function (x) { return x.lec === lid; }); }
-  function lecPct(lid) {
-    var cs = lecCards(lid); if (!cs.length) return 0;
-    var n = cs.filter(function (x) { return S.known[x.id]; }).length;
-    return Math.round((n / cs.length) * 100);
+  function pctOf(list) {
+    if (!list.length) return 0;
+    var n = list.filter(function (x) { return S.known[x.id]; }).length;
+    return Math.round((n / list.length) * 100);
   }
-  function overallPct() {
-    if (!ALL.length) return 0;
-    var n = ALL.filter(function (x) { return S.known[x.id]; }).length;
-    return Math.round((n / ALL.length) * 100);
-  }
-  function lecById(id) { for (var i = 0; i < LECS.length; i++) if (LECS[i].id === id) return LECS[i]; return null; }
+  function lecPct(lid) { return pctOf(lecCards(lid)); }
+  function subjCards(sid) { return ALL.filter(function (x) { return x.lecObj.sub.id === sid; }); }
+  function subjPct(sid) { return pctOf(subjCards(sid)); }
+  function overallPct() { return pctOf(ALL); }
+  function lecById(id) { return LEC_BY_ID[id] || null; }
+  function subjById(id) { for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].id === id) return SUBJECTS[i]; return null; }
 
   /* ---------------- utils ---------------- */
   function esc(s) {
@@ -63,7 +69,7 @@
 
   /* ---------------- views ---------------- */
   var tab = 'study';
-  var route = { name: 'study' };   // study | lecture
+  var route = { name: 'home' };
   var curLec = null;
   var searchQ = '';
   var recall = null;
@@ -71,7 +77,7 @@
 
   function setTab(t) {
     tab = t;
-    if (t === 'study') route = { name: 'study' };
+    if (t === 'study' && route.name === 'lecture') route = { name: 'home' };
     document.querySelectorAll('#tabbar button').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-tab') === t);
     });
@@ -80,8 +86,11 @@
 
   function render() {
     var v = el('view');
-    if (tab === 'study') v.innerHTML = route.name === 'lecture' ? viewLecture() : viewStudy();
-    else if (tab === 'recall') v.innerHTML = viewRecall();
+    if (tab === 'study') {
+      if (route.name === 'lecture') v.innerHTML = viewLecture();
+      else if (route.name === 'subject') v.innerHTML = viewSubject();
+      else v.innerHTML = viewStudy();
+    } else if (tab === 'recall') v.innerHTML = viewRecall();
     else if (tab === 'quiz') v.innerHTML = viewQuiz();
     else v.innerHTML = viewNotes();
     el('ov').textContent = overallPct() + '%';
@@ -103,23 +112,25 @@
       hits.forEach(function (x) {
         h += '<button class="hit" data-goto="' + x.id + '"><div class="k">' + esc(x.c.k) + '</div>' +
           '<div class="v">' + esc(x.c.v) + '</div>' +
-          '<div class="where">' + esc(x.lecObj.id) + ' · ' + esc(x.sec.title) + '</div></button>';
+          '<div class="where">' + esc(x.lecObj.sub.name) + ' · ' + esc(x.lecObj.id) + ' · ' + esc(x.sec.title) + '</div></button>';
       });
       return h;
     }
     h += '<div class="card" style="display:flex;gap:14px;align-items:center">' +
       '<div style="flex:1"><div class="tiny muted" style="letter-spacing:.16em;text-transform:uppercase">Semester 1 · Radiography</div>' +
-      '<div style="font-size:19px;font-weight:750;margin:3px 0 2px">' + esc(D.subject.name) + '</div>' +
-      '<div class="small muted">' + LECS.length + ' lectures · ' + ALL.length + ' cards</div>' +
-      '<div class="small" style="direction:rtl;text-align:start;color:var(--dim2);margin-top:2px">' + esc(D.subject.nameAr) + '</div></div>' +
+      '<div style="font-size:19px;font-weight:750;margin:3px 0 2px">' + SUBJECTS.length + ' subjects · ' + LECS.length + ' lectures</div>' +
+      '<div class="small muted">' + ALL.length + ' cards, every one with Arabic</div>' +
+      '<div class="small" style="direction:rtl;text-align:start;color:var(--dim2);margin-top:2px">سمستر ون — أشعة</div></div>' +
       ring(overallPct()) + '</div>';
-    h += '<div class="h"><h2>Lectures</h2><div class="rule"></div></div>';
-    LECS.forEach(function (lec) {
-      var pct = lecPct(lec.id);
-      h += '<button class="lec' + (pct >= 100 ? ' done' : '') + '" data-lec="' + lec.id + '">' +
-        '<div class="num">' + String(lec.n).padStart(2, '0') + '</div>' +
-        '<div class="body"><div class="t">' + esc(lec.title) + '</div>' +
-        '<div class="m">' + esc(lec.doctor) + ' · ' + lec.sections.reduce(function (a, s) { return a + s.cards.length; }, 0) + ' cards</div></div>' +
+    h += '<div class="h"><h2>Subjects</h2><div class="rule"></div></div>';
+    SUBJECTS.forEach(function (sub) {
+      var pct = subjPct(sub.id);
+      var n = subjCards(sub.id).length;
+      h += '<button class="lec' + (pct >= 100 ? ' done' : '') + '" data-sub="' + sub.id + '">' +
+        '<div class="num">' + (pct >= 100 ? '&#10003;' : sub.code) + '</div>' +
+        '<div class="body"><div class="t">' + esc(sub.name) + '</div>' +
+        '<div class="small" style="direction:rtl;text-align:start;color:var(--dim2)">' + esc(sub.nameAr) + '</div>' +
+        '<div class="m">' + sub.lectures.length + ' lectures · ' + n + ' cards</div></div>' +
         ring(pct) + '</button>';
     });
     h += '<div class="h"><h2>This app</h2><div class="rule"></div></div>' +
@@ -128,12 +139,32 @@
     return h;
   }
 
+  function viewSubject() {
+    var sub = subjById(route.sid);
+    if (!sub) return '<p class="empty">Subject not found.</p>';
+    var pct = subjPct(sub.id);
+    var h = '<div class="lecbar"><button class="back" data-home="1">&#8592; <b>' + esc(sub.name) + '</b></button>' +
+      '<div class="progline"><i style="width:' + pct + '%"></i></div></div>';
+    h += '<div class="card"><div style="font-size:18px;font-weight:750">' + esc(sub.name) + '</div>' +
+      '<div class="small" style="direction:rtl;text-align:start;color:var(--dim2);margin-top:2px">' + esc(sub.nameAr) + '</div>' +
+      '<div class="tiny muted" style="margin-top:8px">' + sub.lectures.length + ' lectures · ' + subjCards(sub.id).length + ' cards · ' + pct + '% known</div></div>';
+    sub.lectures.forEach(function (lec) {
+      var lp = lecPct(lec.id);
+      h += '<button class="lec' + (lp >= 100 ? ' done' : '') + '" data-lec="' + lec.id + '">' +
+        '<div class="num">' + String(lec.n).padStart(2, '0') + '</div>' +
+        '<div class="body"><div class="t">' + esc(lec.title) + '</div>' +
+        '<div class="m">' + lec.sections.reduce(function (a, s) { return a + s.cards.length; }, 0) + ' cards</div></div>' +
+        ring(lp) + '</button>';
+    });
+    return h;
+  }
+
   function viewLecture() {
     var lec = lecById(curLec);
     if (!lec) return '<p class="empty">Lecture not found.</p>';
     var cs = lecCards(lec.id);
     var pct = lecPct(lec.id);
-    var h = '<div class="lecbar"><button class="back" data-back="1">&#8592; <b>Lecture ' + lec.n + '</b></button>' +
+    var h = '<div class="lecbar"><button class="back" data-sub="' + lec.sub.id + '">&#8592; <b>Lecture ' + lec.n + '</b></button>' +
       '<div class="progline"><i style="width:' + pct + '%"></i></div></div>';
     h += '<div class="card"><div style="font-size:19px;font-weight:750;line-height:1.35">' + esc(lec.title) + '</div>' +
       '<div class="small muted" style="direction:rtl;text-align:start;margin-top:4px">' + esc(lec.titleAr) + '</div>' +
@@ -143,7 +174,7 @@
       lec.goals.forEach(function (g) { h += '<li>' + esc(g) + '</li>'; });
       h += '</ol>';
       if (lec.goalsAr) {
-        h += '<div class="ar" style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--line2);direction:rtl;text-align:start;color:var(--ar);font-size:13.5px;line-height:1.8">';
+        h += '<div style="margin-top:10px;padding-top:9px;border-top:1px dashed var(--line2);direction:rtl;text-align:start;color:var(--ar);font-size:13.5px;line-height:1.8">';
         lec.goalsAr.forEach(function (g) { h += '<div>' + esc(g) + '</div>'; });
         h += '</div>';
       }
@@ -172,25 +203,44 @@
   }
 
   /* ---------------- recall ---------------- */
-  function buildRecall(lecSel) {
-    var pool = (lecSel === 'all' ? ALL.slice() : lecCards(lecSel));
+  function buildRecall(sel) {
+    var pool;
+    if (sel === 'all') pool = ALL.slice();
+    else if (sel.indexOf('sub:') === 0) pool = subjCards(sel.slice(4));
+    else pool = lecCards(sel);
     var unseen = pool.filter(function (x) { return !S.known[x.id]; });
     var q = (unseen.length ? unseen : pool).slice();
     for (var i = q.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = q[i]; q[i] = q[j]; q[j] = t; }
-    recall = { lec: lecSel, queue: q.map(function (x) { return x.id; }), i: 0, shown: false, done: 0 };
+    recall = { sel: sel, queue: q.map(function (x) { return x.id; }), i: 0, shown: false, done: 0 };
     render();
+  }
+  function pickerHTML(attr, mode) {
+    var h = '<button class="btn primary" data-' + attr + '="all" style="margin-bottom:14px">Everything (' + ALL.length + ' cards)</button>';
+    SUBJECTS.forEach(function (sub) {
+      h += '<div class="h"><h2>' + esc(sub.name) + '</h2><div class="rule"></div></div>';
+      h += '<div class="seg">';
+      sub.lectures.forEach(function (lec) {
+        var label = 'Lec ' + lec.n;
+        var extra = '';
+        if (mode === 'quiz') {
+          var best = S.quiz[lec.id];
+          var n = (QUIZ[lec.id] || []).length;
+          extra = best != null ? ' · ' + best + '/' + n : '';
+        } else {
+          extra = ' · ' + lecPct(lec.id) + '%';
+        }
+        h += '<button data-' + attr + '="' + lec.id + '">' + label + extra + '</button>';
+      });
+      h += '<button data-' + attr + '="sub:' + sub.id + '">All ' + sub.code + '</button>';
+      h += '</div>';
+    });
+    return h;
   }
   function viewRecall() {
     if (!recall) {
-      var h = '<div class="h"><h2>Recall</h2><div class="rule"></div></div>' +
+      return '<div class="h"><h2>Recall</h2><div class="rule"></div></div>' +
         '<div class="card small muted">See a term, say the answer out loud, then reveal. Cards you get right are marked known.</div>' +
-        '<div class="btnrow" style="flex-direction:column;gap:8px">' +
-        '<button class="btn primary" data-recall="all">All lectures (' + ALL.length + ')</button>';
-      LECS.forEach(function (l) {
-        h += '<button class="btn" data-recall="' + l.id + '">' + l.n + ' · ' + esc(l.title.slice(0, 44)) + '</button>';
-      });
-      h += '</div>';
-      return h;
+        pickerHTML('recall', 'recall');
     }
     if (recall.i >= recall.queue.length) {
       return '<div class="card"><div class="score">&#10003;</div><p class="empty">Round finished. ' + recall.done + ' card' + (recall.done === 1 ? '' : 's') + ' marked known.</p></div>' +
@@ -200,7 +250,7 @@
     var x = BY_ID[recall.queue[recall.i]];
     if (!x) { recall.i++; return viewRecall(); }
     var h2 = '<div class="tiny muted" style="letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px">' +
-      esc(x.lecObj.id) + ' · ' + esc(x.sec.title) + ' · ' + (recall.i + 1) + '/' + recall.queue.length + '</div>' +
+      esc(x.lecObj.sub.code) + ' ' + esc(x.lecObj.id) + ' · ' + esc(x.sec.title) + ' · ' + (recall.i + 1) + '/' + recall.queue.length + '</div>' +
       '<div class="card big"><div class="q">' + esc(x.c.k) + '</div>';
     if (recall.shown) {
       h2 += '<div class="a">' + esc(x.c.v) + '<div class="aar">' + esc(x.c.vAr || '') + '</div></div>';
@@ -218,24 +268,17 @@
   /* ---------------- quiz ---------------- */
   function startQuiz(lid) {
     var qs = QUIZ[lid];
-    if (!qs || !qs.length) { quiz = null; return; }
-    quiz = { lec: lid, qs: qs, i: 0, picked: null, score: 0, done: false };
+    if (!qs || !qs.length) return;
+    quiz = { lec: lid, qs: qs, i: 0, picked: null, score: 0 };
     tab = 'quiz';
     document.querySelectorAll('#tabbar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === 'quiz'); });
     render();
   }
   function viewQuiz() {
     if (!quiz) {
-      var h = '<div class="h"><h2>Quiz</h2><div class="rule"></div></div>' +
-        '<div class="card small muted">Ten questions per lecture. Your best score is kept on this phone.</div>';
-      LECS.forEach(function (l) {
-        var best = S.quiz[l.id];
-        var n = (QUIZ[l.id] || []).length;
-        h += '<button class="lec" data-quizlec="' + l.id + '"><div class="num">' + l.n + '</div>' +
-          '<div class="body"><div class="t">' + esc(l.title) + '</div>' +
-          '<div class="m">' + n + ' questions' + (best != null ? ' · best ' + best + '/' + n : ' · not tried yet') + '</div></div></button>';
-      });
-      return h;
+      return '<div class="h"><h2>Quiz</h2><div class="rule"></div></div>' +
+        '<div class="card small muted">Ten questions per lecture, with the explanation after each answer. Your best score stays on this phone.</div>' +
+        pickerHTML('quizlec', 'quiz');
     }
     var q = quiz.qs[quiz.i];
     if (!q) return '<p class="empty">No questions.</p>';
@@ -260,18 +303,30 @@
 
   /* ---------------- notes ---------------- */
   function viewNotes() {
-    var h = '<div class="h"><h2>Notes</h2><div class="rule"></div></div><div class="seg">';
-    LECS.forEach(function (l) {
-      h += '<button data-notelec="' + l.id + '" class="' + (S.noteLec === l.id ? 'on' : '') + '">Lecture ' + l.n + '</button>';
+    var h = '<div class="h"><h2>Notes</h2><div class="rule"></div></div>';
+    h += '<div class="card" style="padding:12px 14px">' +
+      '<div class="tiny muted" style="letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px">Lecture</div>' +
+      '<select id="notepick" style="width:100%;background:var(--surface2);border:1px solid var(--line2);border-radius:10px;padding:11px;font-size:15px;color:var(--ink)">';
+    SUBJECTS.forEach(function (sub) {
+      h += '<optgroup label="' + esc(sub.name) + '">';
+      sub.lectures.forEach(function (lec) {
+        h += '<option value="' + lec.id + '"' + (S.noteLec === lec.id ? ' selected' : '') + '>Lecture ' + lec.n + ' — ' + esc(lec.title.slice(0, 40)) + '</option>';
+      });
+      h += '</optgroup>';
     });
-    h += '</div>';
+    h += '</select></div>';
     var txt = S.notes[S.noteLec] || '';
     h += '<textarea class="note" id="note" placeholder="Write what you need to remember from this lecture…">' + esc(txt) + '</textarea>';
     h += '<p class="tiny muted" id="saved" style="text-align:end;margin:6px 2px 14px">Saved on this phone</p>';
     h += '<div class="h"><h2>Progress</h2><div class="rule"></div></div>';
-    h += '<div class="card"><div style="display:flex;align-items:center;gap:14px">' + ring(overallPct()) +
-      '<div class="small muted" style="flex:1">' + ALL.filter(function (x) { return S.known[x.id]; }).length + ' of ' + ALL.length +
-      ' cards marked known across ' + LECS.length + ' lectures.</div></div></div>';
+    h += '<div class="card">';
+    SUBJECTS.forEach(function (sub) {
+      h += '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">' + ring(subjPct(sub.id)) +
+        '<div class="small" style="flex:1"><div style="font-weight:600">' + esc(sub.name) + '</div>' +
+        '<div class="tiny muted">' + subjCards(sub.id).filter(function (x) { return S.known[x.id]; }).length + ' of ' + subjCards(sub.id).length + ' cards known</div></div></div>';
+    });
+    h += '<div class="tiny muted">' + ALL.filter(function (x) { return S.known[x.id]; }).length + ' of ' + ALL.length + ' cards overall.</div>';
+    h += '</div>';
     h += '<button class="btn ghost" data-reset="1" style="margin-top:10px">Reset all progress</button>';
     h += '<div style="height:10px"></div>';
     return h;
@@ -279,7 +334,6 @@
 
   /* ---------------- pomodoro ---------------- */
   var P = S.pomo || null;
-  var pomoTimer = null;
   function pomoRemain() {
     if (!P) return 0;
     if (P.running) return Math.max(0, Math.round((P.endAt - Date.now()) / 1000));
@@ -292,10 +346,7 @@
   }
   function drawPomo() {
     var chip = el('pomo-chip');
-    if (chip) {
-      chip.textContent = pomoLabel();
-      chip.classList.toggle('on', !!(P && P.running));
-    }
+    if (chip) { chip.textContent = pomoLabel(); chip.classList.toggle('on', !!(P && P.running)); }
     var t = el('pomo-time');
     if (t) t.textContent = Math.floor(pomoRemain() / 60) + ':' + String(pomoRemain() % 60).padStart(2, '0');
     var m = el('pomo-mode');
@@ -309,8 +360,7 @@
       var finished = P.mode;
       P.mode = finished === 'work' ? 'break' : 'work';
       P.left = (P.mode === 'work' ? 25 : 5) * 60;
-      P.running = false;
-      P.endAt = 0;
+      P.running = false; P.endAt = 0;
       S.pomo = P; saveNow();
       chime();
       if (window.Notification && Notification.permission === 'granted') {
@@ -324,8 +374,7 @@
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       var ac = new AC(), o = ac.createOscillator(), g = ac.createGain();
       o.type = 'sine'; o.frequency.value = 660;
-      g.gain.value = 0.0001;
-      o.connect(g); g.connect(ac.destination);
+      g.gain.value = 0.0001; o.connect(g); g.connect(ac.destination);
       var t = ac.currentTime;
       g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
@@ -343,10 +392,7 @@
     }
     S.pomo = P; saveNow(); drawPomo();
   }
-  function pomoReset() {
-    P = { mode: 'work', left: 25 * 60, running: false, endAt: 0 };
-    S.pomo = P; saveNow(); drawPomo();
-  }
+  function pomoReset() { P = { mode: 'work', left: 25 * 60, running: false, endAt: 0 }; S.pomo = P; saveNow(); drawPomo(); }
   function openPomo(open) {
     el('pomo').classList.toggle('open', open);
     el('scrim').classList.toggle('on', open);
@@ -355,36 +401,18 @@
 
   /* ---------------- events ---------------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-lec],[data-back],[data-goto],[data-lang],[data-known],[data-recall],[data-reveal],[data-again],[data-got],[data-recall-again],[data-recall-exit],[data-quizlec],[data-opt],[data-next],[data-quiz-exit],[data-notelec],[data-reset],[data-tab]') : null;
+    var t = e.target.closest ? e.target.closest('[data-sub],[data-home],[data-lec],[data-lang],[data-known],[data-recall],[data-reveal],[data-again],[data-got],[data-recall-again],[data-recall-exit],[data-quizlec],[data-opt],[data-next],[data-quiz-exit],[data-reset],[data-tab]') : null;
     if (!t) return;
 
     if (t.hasAttribute('data-tab')) { setTab(t.getAttribute('data-tab')); return; }
+    if (t.hasAttribute('data-sub')) { route = { name: 'subject', sid: t.getAttribute('data-sub') }; tab = 'study'; markTab('study'); render(); return; }
+    if (t.hasAttribute('data-home')) { route = { name: 'home' }; render(); return; }
     if (t.hasAttribute('data-lec')) {
-      curLec = t.getAttribute('data-lec'); route = { name: 'lecture' };
-      tab = 'study';
-      document.querySelectorAll('#tabbar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === 'study'); });
-      render(); return;
-    }
-    if (t.hasAttribute('data-back')) { route = { name: 'study' }; render(); return; }
-    if (t.hasAttribute('data-goto')) {
-      var gid = t.getAttribute('data-goto'), gx = BY_ID[gid];
-      if (!gx) return;
-      curLec = gx.lec; route = { name: 'lecture' }; searchQ = '';
-      render();
-      setTimeout(function () {
-        var card = el('card-' + gid);
-        if (card) {
-          card.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          card.style.borderColor = 'rgba(198,255,94,.8)';
-          setTimeout(function () { card.style.borderColor = ''; }, 1800);
-        }
-      }, 60);
-      return;
+      curLec = t.getAttribute('data-lec'); route = { name: 'lecture' }; tab = 'study'; markTab('study'); render(); return;
     }
     if (t.hasAttribute('data-lang')) {
       var id = t.getAttribute('data-id'), lang = t.getAttribute('data-lang');
-      if (lang === 'ar') S.ar[id] = !S.ar[id];
-      else delete S.ar[id];
+      if (lang === 'ar') S.ar[id] = !S.ar[id]; else delete S.ar[id];
       saveNow();
       var card = el('card-' + id);
       if (card) {
@@ -402,10 +430,7 @@
       if (S.known[kid]) delete S.known[kid]; else S.known[kid] = 1;
       saveNow();
       var kc = el('card-' + kid);
-      if (kc) {
-        kc.classList.toggle('known', !!S.known[kid]);
-        t.innerHTML = S.known[kid] ? '&#10003;' : '&#9675;';
-      }
+      if (kc) { kc.classList.toggle('known', !!S.known[kid]); t.innerHTML = S.known[kid] ? '&#10003;' : '&#9675;'; }
       el('ov').textContent = overallPct() + '%';
       return;
     }
@@ -420,9 +445,9 @@
       var aid = recall.queue.splice(recall.i, 1)[0];
       recall.queue.push(aid); recall.shown = false; render(); return;
     }
-    if (t.hasAttribute('data-recall-again')) { buildRecall(recall.lec); return; }
+    if (t.hasAttribute('data-recall-again')) { buildRecall(recall.sel); return; }
     if (t.hasAttribute('data-recall-exit')) { recall = null; render(); return; }
-    if (t.hasAttribute('data-quizlec')) { startQuiz(t.getAttribute('data-quizlec')); return; }
+    if (t.hasAttribute('data-quizlec')) { var qsel = t.getAttribute('data-quizlec'); if (qsel.indexOf('sub:') === 0) { var first = subjById(qsel.slice(4)).lectures[0]; startQuiz(first.id); } else startQuiz(qsel); return; }
     if (t.hasAttribute('data-opt')) {
       if (quiz.picked !== null) return;
       var oi = parseInt(t.getAttribute('data-opt'), 10);
@@ -436,20 +461,20 @@
         var best = S.quiz[quiz.lec];
         if (best == null || quiz.score > best) S.quiz[quiz.lec] = quiz.score;
         saveNow();
-        el('view').innerHTML = '<div class="card"><div class="score">' + quiz.score + '/' + quiz.qs.length + '</div>' +
-          '<p class="empty">' + (quiz.score === quiz.qs.length ? 'Every one right.' : quiz.score >= quiz.qs.length * 0.7 ? 'Solid. Review the misses.' : 'Worth another pass through the cards.') + '</p></div>' +
-          '<div class="btnrow"><button class="btn primary" data-quizlec="' + quiz.lec + '">Try again</button></div>' +
-          '<div class="btnrow"><button class="btn ghost" data-quiz-exit="1">Back to lectures</button></div>';
+        var total = quiz.qs.length, score = quiz.score, lid = quiz.lec;
+        el('view').innerHTML = '<div class="card"><div class="score">' + score + '/' + total + '</div>' +
+          '<p class="empty">' + (score === total ? 'Every one right.' : score >= total * 0.7 ? 'Solid. Review the misses.' : 'Worth another pass through the cards.') + '</p></div>' +
+          '<div class="btnrow"><button class="btn primary" data-quizlec="' + lid + '">Try again</button></div>' +
+          '<div class="btnrow"><button class="btn ghost" data-quiz-exit="1">Back</button></div>';
         quiz = null;
         return;
       }
       return;
     }
     if (t.hasAttribute('data-quiz-exit')) { quiz = null; render(); return; }
-    if (t.hasAttribute('data-notelec')) { S.noteLec = t.getAttribute('data-notelec'); saveNow(); render(); return; }
     if (t.hasAttribute('data-reset')) {
       if (confirm('Clear all progress, notes and language choices on this phone?')) {
-        S = { known: {}, ar: {}, notes: {}, quiz: {}, pomo: null, noteLec: 'L1' };
+        S = { known: {}, ar: {}, notes: {}, quiz: {}, pomo: null, noteLec: S.noteLec };
         saveNow(); render();
       }
       return;
@@ -457,19 +482,29 @@
   });
 
   document.addEventListener('input', function (e) {
-    if (e.target.id === 'q') { searchQ = e.target.value; var v = el('view'); v.innerHTML = viewStudy(); var inp = el('q'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
+    if (e.target.id === 'q') {
+      searchQ = e.target.value;
+      el('view').innerHTML = viewStudy();
+      var inp = el('q');
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    }
     if (e.target.id === 'note') {
       S.notes[S.noteLec] = e.target.value; save();
-      var sv = el('saved'); if (sv) { sv.textContent = 'Saving…'; clearTimeout(sv._t); sv._t = setTimeout(function () { sv.textContent = 'Saved on this phone'; }, 700); }
+      var sv = el('saved');
+      if (sv) { sv.textContent = 'Saving…'; clearTimeout(sv._t); sv._t = setTimeout(function () { sv.textContent = 'Saved on this phone'; }, 700); }
     }
   });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'notepick') { S.noteLec = e.target.value; saveNow(); render(); }
+  });
 
-  /* header + pomo wiring */
+  function markTab(t) {
+    document.querySelectorAll('#tabbar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('#tabbar button').forEach(function (b) {
-      b.classList.toggle('on', b.getAttribute('data-tab') === 'study');
-    });
-    var m = (location.search || '').match(/[?&]lec=(L\d)/);
+    markTab('study');
+    var m = (location.search || '').match(/[?&]lec=([A-Z0-9]+)/);
     if (m && lecById(m[1])) { curLec = m[1]; route = { name: 'lecture' }; }
     el('pomo-chip').addEventListener('click', function () { openPomo(true); });
     el('scrim').addEventListener('click', function () { openPomo(false); });
@@ -478,14 +513,12 @@
     el('pomo-reset').addEventListener('click', pomoReset);
     render();
     drawPomo();
-    pomoTimer = setInterval(pomoTick, 1000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) { pomoTick(); } });
+    setInterval(pomoTick, 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pomoTick(); });
     updateNet();
     window.addEventListener('online', updateNet);
     window.addEventListener('offline', updateNet);
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
-    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   });
 
   function updateNet() {
