@@ -189,6 +189,7 @@ var ASSETS = [
   './content-ph.js',
   './content-ph-a.js',
   './content-cl.js',
+  './content-cl-a.js',
   './figs-ph-g2-1.js',
   './figs-ph-g2-2.js',
   './figs-ph-g2-3.js',
