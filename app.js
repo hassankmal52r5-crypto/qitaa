@@ -77,7 +77,7 @@
     function done() { left--; if (left <= 0 && cb) cb(); }
     packs.forEach(function (p) {
       var s = document.createElement('script');
-      s.src = p;
+      s.src = p + '?d=2';
       s.onload = done;
       s.onerror = function () { figFail[sid] = true; done(); };
       document.head.appendChild(s);
