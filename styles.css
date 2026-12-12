@@ -265,4 +265,32 @@ textarea.note{
 .kpa{font-size:13px;color:var(--ar);margin-top:2px;line-height:1.6}
 
 .kpc{flex:1;min-width:0}
+
+/* ---------- prose study notes ---------- */
+.prose{padding:2px 16px 12px}
+.prose .ph{
+  font-size:15px;font-weight:750;color:var(--accent);margin:20px 0 7px;line-height:1.45;
+  letter-spacing:.01em
+}
+.prose .ph:first-child{margin-top:8px}
+.prose .pp{
+  font-size:16.5px;line-height:2;color:var(--ar);margin:0 0 11px;
+  text-align:start
+}
+.prose .pp .sn{
+  font-size:10px;color:var(--accent);font-weight:700;vertical-align:super;
+  padding:0 1px;opacity:.9
+}
+.kpwrap{margin-top:14px}
+.kpwrap>summary{
+  list-style:none;cursor:pointer;padding:12px 14px;border:1px solid var(--line2);
+  border-radius:12px;background:var(--surface);font-size:14px;color:var(--dim);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  direction:rtl
+}
+.kpwrap>summary::-webkit-details-marker{display:none}
+.kpwrap>summary::after{content:"+";color:var(--accent);font-weight:700;font-size:16px}
+.kpwrap[open]>summary::after{content:"\2013"}
+.kpwrap[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:var(--line)}
+.kpwrap>.card{border-top-left-radius:0;border-top-right-radius:0;margin-top:0}
 .kp{align-items:flex-start}
