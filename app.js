@@ -6,6 +6,7 @@
   if (!D) { document.getElementById('view').innerHTML = '<p class="empty">Content failed to load.</p>'; return; }
   var SUBJECTS = D.subjects || [];
   var QUIZ = D.quiz || {};
+  SUBJECTS.forEach(function (s) { if (s && s.quiz) for (var k in s.quiz) QUIZ[k] = s.quiz[k]; });
   var STORE = 'qitaa.v1';
 
   /* ---------------- state ---------------- */
@@ -107,8 +108,15 @@
   var quiz = null;
 
   function setTab(t) {
+    var inLec = route.name === 'lecture' && curLec;
     tab = t;
-    if (t === 'study' && route.name === 'lecture') route = { name: 'home' };
+    if (t === 'recall' && inLec) {
+      if (!recall || recall.sel !== curLec) buildRecall(curLec);
+    }
+    if (t === 'quiz' && inLec) {
+      if (!quiz || quiz.lec !== curLec) startQuiz(curLec);
+    }
+    if (t === 'notes' && inLec) S.noteLec = curLec;
     document.querySelectorAll('#tabbar button').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-tab') === t);
     });
@@ -306,7 +314,8 @@
     } else {
       h2 += '<div class="btnrow"><button class="btn" data-again="1">Again</button><button class="btn primary" data-got="1">Got it</button></div>';
     }
-    h2 += '<div class="btnrow"><button class="btn ghost small" data-recall-exit="1">End round</button></div>';
+    h2 += '<div class="btnrow"><button class="btn ghost small" data-recall-exit="1">End round</button>' +
+      '<button class="btn ghost small" data-recall-pick="1">Other lectures</button></div>';
     return h2;
   }
 
@@ -342,7 +351,8 @@
       h2 += '<p class="expl">' + esc(q.e) + '</p>' +
         '<div class="btnrow"><button class="btn primary" data-next="1">' + (quiz.i + 1 < quiz.qs.length ? 'Next question' : 'See score') + '</button></div>';
     }
-    h2 += '<div class="btnrow"><button class="btn ghost small" data-quiz-exit="1">Leave quiz</button></div>';
+    h2 += '<div class="btnrow"><button class="btn ghost small" data-quiz-exit="1">Leave quiz</button>' +
+      '<button class="btn ghost small" data-quiz-pick="1">Other lectures</button></div>';
     return h2;
   }
 
@@ -360,8 +370,24 @@
       h += '</optgroup>';
     });
     h += '</select></div>';
+    var nlec = lecById(S.noteLec);
+    if (nlec) {
+      h += '<div class="h"><h2>Key points</h2><div class="rule"></div></div>';
+      h += '<div class="card" style="padding:6px 14px">';
+      nlec.cards.forEach(function (c) {
+        var k = (c.b && c.b[0]) || '';
+        var kAr = (c.bAr && c.bAr[0]) || '';
+        h += '<div class="kp"><span class="kpn">' + c.n + '</span><div><div class="kpt">' + esc(c.t) + '</div>' +
+          (k ? '<div class="kpb">' + esc(k) + '</div>' : '') +
+          (c.tAr ? '<div class="kpa" dir="rtl">' + esc(c.tAr) + '</div>' : '') +
+          (kAr ? '<div class="kpa" dir="rtl">' + esc(kAr) + '</div>' : '') +
+          '</div></div>';
+      });
+      h += '</div>';
+      h += '<div class="h"><h2>Your own notes</h2><div class="rule"></div></div>';
+    }
     var txt = S.notes[S.noteLec] || '';
-    h += '<textarea class="note" id="note" placeholder="Write what you need to remember from this lecture…">' + esc(txt) + '</textarea>';
+    h += '<textarea class="note" id="note" placeholder="Add what you want to remember in your own words…">' + esc(txt) + '</textarea>';
     h += '<p class="tiny muted" id="saved" style="text-align:end;margin:6px 2px 14px">Saved on this phone</p>';
     h += '<div class="h"><h2>Progress</h2><div class="rule"></div></div>';
     h += '<div class="card">';
@@ -446,7 +472,7 @@
 
   /* ---------------- events ---------------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-sub],[data-home],[data-lec],[data-lang],[data-known],[data-recall],[data-reveal],[data-again],[data-got],[data-recall-again],[data-recall-exit],[data-quizlec],[data-opt],[data-next],[data-quiz-exit],[data-reset],[data-tab]') : null;
+    var t = e.target.closest ? e.target.closest('[data-sub],[data-home],[data-lec],[data-lang],[data-known],[data-recall],[data-reveal],[data-again],[data-got],[data-recall-again],[data-recall-exit],[data-recall-pick],[data-quizlec],[data-quiz-pick],[data-opt],[data-next],[data-quiz-exit],[data-reset],[data-tab]') : null;
     if (!t) return;
 
     if (t.hasAttribute('data-tab')) { setTab(t.getAttribute('data-tab')); return; }
@@ -498,6 +524,8 @@
     }
     if (t.hasAttribute('data-recall-again')) { buildRecall(recall.sel); return; }
     if (t.hasAttribute('data-recall-exit')) { recall = null; render(); return; }
+    if (t.hasAttribute('data-recall-pick')) { recall = null; route = { name: 'home' }; render(); return; }
+    if (t.hasAttribute('data-quiz-pick')) { quiz = null; route = { name: 'home' }; render(); return; }
     if (t.hasAttribute('data-quizlec')) { var qsel = t.getAttribute('data-quizlec'); if (qsel.indexOf('sub:') === 0) { var first = subjById(qsel.slice(4)).lectures[0]; startQuiz(first.id); } else startQuiz(qsel); return; }
     if (t.hasAttribute('data-opt')) {
       if (quiz.picked !== null) return;
