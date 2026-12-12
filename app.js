@@ -67,7 +67,7 @@
   function overallPct() { return pctOf(ALL); }
   function lecById(id) { return LEC_BY_ID[id] || null; }
 
-  var figPacksLoaded = {};
+  var figPacksLoaded = {}, figFail = {};
   function ensureFigs(sid, cb) {
     var packs = (D.figs && D.figs[sid]) || [];
     if (!packs.length || figPacksLoaded[sid]) { if (cb) cb(); return; }
@@ -78,7 +78,7 @@
       var s = document.createElement('script');
       s.src = packs[i++];
       s.onload = next;
-      s.onerror = next;
+      s.onerror = function () { figFail[sid] = true; next(); };
       document.head.appendChild(s);
     })();
   }
@@ -216,7 +216,7 @@
       var showAr = !!S.ar[id];
       var known = !!S.known[id];
       var figHtml = '';
-      var figKeys = c.f || [];
+      var figKeys = figFail[lec.sub.id] ? [] : (c.f || []);
       if (figKeys.length) {
         figHtml = figKeys.map(function (k) {
           var src = (window.FIGS || {})[k];
