@@ -1,5 +1,5 @@
 /* Qitaa service worker — offline app shell */
-var CACHE = 'qitaa-v8';
+var CACHE = 'qitaa-v9';
 var ASSETS = [
   './',
   './index.html',
@@ -53,9 +53,16 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    /* network first, so a new deploy is picked up on the next online load */
     e.respondWith(
-      caches.match('./index.html').then(function (hit) {
-        return hit || fetch(req).catch(function () { return caches.match('./'); });
+      fetch(req).then(function (res) {
+        if (res && res.status === 200) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match('./index.html').then(function (hit) { return hit || caches.match('./'); });
       })
     );
     return;
