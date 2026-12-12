@@ -279,7 +279,7 @@ textarea.note{
 }
 .prose .pp .sn{
   font-size:10px;color:var(--accent);font-weight:700;vertical-align:super;
-  padding:0 1px;opacity:.9
+  padding:0 2px;opacity:.9
 }
 .kpwrap{margin-top:14px}
 .kpwrap>summary{
