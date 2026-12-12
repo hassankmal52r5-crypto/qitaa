@@ -68,13 +68,22 @@
   function overallPct() { return pctOf(ALL); }
   function lecById(id) { return LEC_BY_ID[id] || null; }
 
-  var figPacksLoaded = {}, figFail = {};
+  var figPacksLoaded = {}, figFail = {}, figCbs = {};
+  function flushFigs(sid) {
+    var list = figCbs[sid] || [];
+    figCbs[sid] = [];
+    list.forEach(function (f) { try { f(); } catch (e) {} });
+  }
   function ensureFigs(sid, cb) {
     var packs = (D.figs && D.figs[sid]) || [];
-    if (!packs.length || figPacksLoaded[sid]) { if (cb) cb(); return; }
-    figPacksLoaded[sid] = true;
+    if (!packs.length) { if (cb) cb(); return; }
+    if (!figCbs[sid]) figCbs[sid] = [];
+    if (cb) figCbs[sid].push(cb);
+    if (figPacksLoaded[sid] === 'done') { flushFigs(sid); return; }
+    if (figPacksLoaded[sid] === 'loading') return;
+    figPacksLoaded[sid] = 'loading';
     var left = packs.length;
-    function done() { left--; if (left <= 0 && cb) cb(); }
+    function done() { left--; if (left <= 0) { figPacksLoaded[sid] = 'done'; flushFigs(sid); } }
     function add(p, retry) {
       var s = document.createElement('script');
       s.src = p + (retry ? '?r=' + Date.now() : '');
@@ -82,11 +91,7 @@
       s.onload = function () { if (!fired) { fired = true; done(); } };
       s.onerror = function () { if (!fired) { fired = true; done(); } };
       document.head.appendChild(s);
-      if (!retry) {
-        setTimeout(function () {
-          if (!fired) { fired = true; done(); add(p, true); }
-        }, 2500);
-      }
+      if (!retry) setTimeout(function () { if (!fired) { fired = true; done(); add(p, true); } }, 2500);
     }
     packs.forEach(function (p) { add(p, false); });
   }
@@ -483,7 +488,7 @@
     if (!t) return;
 
     if (t.hasAttribute('data-tab')) { setTab(t.getAttribute('data-tab')); return; }
-    if (t.hasAttribute('data-sub')) { var sid0 = t.getAttribute('data-sub'); route = { name: 'subject', sid: sid0 }; tab = 'study'; markTab('study'); render(); ensureFigs(sid0, function () {}); return; }
+    if (t.hasAttribute('data-sub')) { var sid0 = t.getAttribute('data-sub'); route = { name: 'subject', sid: sid0 }; tab = 'study'; markTab('study'); render(); ensureFigs(sid0, function () { if (route.name === 'subject' && route.sid === sid0) render(); }); return; }
     if (t.hasAttribute('data-home')) { route = { name: 'home' }; render(); return; }
     if (t.hasAttribute('data-lec')) {
       var lid = t.getAttribute('data-lec');
