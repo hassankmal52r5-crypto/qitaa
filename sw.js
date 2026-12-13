@@ -1,5 +1,5 @@
 /* Qitaa service worker — offline app shell */
-var CACHE = 'qitaa-v77';
+var CACHE = 'qitaa-v82';
 var ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ var ASSETS = [
   './content-t2.js',
   './content-np.js',
   './content-np-a.js',
+  './figs-mri-g2-1.js',
   './figs-ct-g2-1.js',
   './figs-ct-g2-2.js',
   './figs-ct-g2-3.js',
@@ -194,6 +195,7 @@ var ASSETS = [
   './content-cl-a.js',
   './content-cl-b.js',
   './content-cl-c.js',
+  './content-mri.js',
   './figs-ph-g2-1.js',
   './figs-ph-g2-2.js',
   './figs-ph-g2-3.js',
