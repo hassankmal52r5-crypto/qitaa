@@ -13,8 +13,28 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
+<style>
+#boot{position:fixed;inset:0;z-index:9999;background:#0A0C0F;color:#E7ECF2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;transition:opacity .32s ease}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .blogo{font-size:34px;font-weight:800;letter-spacing:-1px}
+#boot .blogo span{color:#C6FF5E}
+#boot .bsub{color:#8D9AAB;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+#boot .bbar{width:180px;height:3px;border-radius:2px;background:#1F2733;overflow:hidden;margin-top:6px}
+#boot .bbar i{display:block;height:100%;width:38%;background:#C6FF5E;border-radius:2px;animation:bslide 1.15s ease-in-out infinite}
+@keyframes bslide{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+#boot .bmsg{color:#8D9AAB;font-size:13px;max-width:280px;line-height:1.5;min-height:20px}
+#boot .bretry{margin-top:4px;display:none;background:#C6FF5E;color:#0A0C0F;border:0;border-radius:12px;padding:11px 18px;font-weight:700;font-size:15px}
+</style>
 </head>
 <body>
+
+<div id="boot">
+  <div class="blogo">قِطاع<span>.</span></div>
+  <div class="bsub">Semester 1 · Radiography</div>
+  <div class="bbar"><i></i></div>
+  <div class="bmsg" id="boot-msg">Loading the lectures…</div>
+  <button class="bretry" id="boot-retry" type="button">Try again</button>
+</div>
 
 <header id="top">
   <div class="brand">
@@ -48,21 +68,59 @@
   <p class="tiny muted" style="text-align:center;margin:12px 0 0">Keeps time even when the screen is locked.</p>
 </div>
 
-<script src="content.js"></script>
-<script src="content-ct.js"></script>
-<script src="content-rb.js"></script>
-<script src="content-t2.js"></script>
-<script src="content-t2-a.js"></script>
-<script src="content-t2-b.js"></script>
-<script src="content-ph.js"></script>
-<script src="content-ph-a.js"></script>
-<script src="content-cl.js"></script>
-<script src="content-cl-a.js"></script>
-<script src="content-cl-b.js"></script>
-<script src="content-cl-c.js"></script>
-<script src="content-mri.js"></script>
-<script src="content-np.js"></script>
-<script src="content-np-a.js"></script>
-<script src="app.js"></script>
+<script defer src="content.js" onerror="window.__qbad=1"></script>
+<script defer src="content-ct.js" onerror="window.__qbad=1"></script>
+<script defer src="content-rb.js" onerror="window.__qbad=1"></script>
+<script defer src="content-t2.js" onerror="window.__qbad=1"></script>
+<script defer src="content-t2-a.js" onerror="window.__qbad=1"></script>
+<script defer src="content-t2-b.js" onerror="window.__qbad=1"></script>
+<script defer src="content-ph.js" onerror="window.__qbad=1"></script>
+<script defer src="content-ph-a.js" onerror="window.__qbad=1"></script>
+<script defer src="content-cl.js" onerror="window.__qbad=1"></script>
+<script defer src="content-cl-a.js" onerror="window.__qbad=1"></script>
+<script defer src="content-cl-b.js" onerror="window.__qbad=1"></script>
+<script defer src="content-cl-c.js" onerror="window.__qbad=1"></script>
+<script defer src="content-mri.js" onerror="window.__qbad=1"></script>
+<script defer src="content-np.js" onerror="window.__qbad=1"></script>
+<script defer src="content-np-a.js" onerror="window.__qbad=1"></script>
+<script defer src="app.js" onerror="window.__qbad=1"></script>
+<script>
+/* keep the app behind a loading screen until every content chunk has loaded and
+   applied; never reveal a half-built subject list */
+(function () {
+  var EXPECT_SUBJECTS = 7, EXPECT_LECTURES = 68;
+  var boot = document.getElementById('boot');
+  var msg = document.getElementById('boot-msg');
+  var retry = document.getElementById('boot-retry');
+  var revealed = false, slow = false;
+
+  retry.addEventListener('click', function () { location.reload(); });
+
+  function fail(text) {
+    if (revealed) return;
+    msg.textContent = text;
+    retry.style.display = 'inline-block';
+    boot.classList.remove('gone');
+  }
+
+  function ready() {
+    var D = window.QITAA;
+    if (window.__qbad) { fail('Part of the lectures did not load. Check your connection and try again.'); return; }
+    if (!D || !D.subjects) { fail('The app did not start. Try again.'); return; }
+    var lec = D.subjects.reduce(function (a, s) { return a + s.lectures.length; }, 0);
+    if (D.subjects.length !== EXPECT_SUBJECTS || lec !== EXPECT_LECTURES) {
+      fail('Only part of the content arrived (' + D.subjects.length + ' of ' + EXPECT_SUBJECTS + ' subjects). Try again.');
+      return;
+    }
+    revealed = true;
+    boot.classList.add('gone');
+    setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 400);
+  }
+
+  window.addEventListener('load', ready);
+  setTimeout(function () { if (!revealed) { slow = true; msg.textContent = 'Still loading the lectures…'; } }, 12000);
+  setTimeout(function () { if (!revealed && slow) fail('This is taking too long. Check your connection and try again.'); }, 30000);
+})();
+</script>
 </body>
 </html>
