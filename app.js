@@ -387,14 +387,15 @@
     h += '</select></div>';
     var nlec = lecById(S.noteLec);
     if (nlec && nlec.prose && nlec.prose.length) {
-      h += '<div class="h"><h2>ملاحظات المحاضرة</h2><div class="rule"></div></div>';
-      h += '<div class="card prose" dir="rtl" lang="ar">';
+      h += '<div class="h"><h2>Lecture notes</h2><div class="rule"></div></div>';
+      h += '<div class="card prose">';
       nlec.prose.forEach(function (bl) {
         if (bl.h) h += '<h3 class="ph">' + esc(bl.h) + '</h3>';
         if (bl.p) h += '<p class="pp">' + slideRefs(bl.p) + '</p>';
+        if (bl.ar) h += '<p class="par" dir="rtl" lang="ar">' + slideRefs(bl.ar) + '</p>';
       });
       h += '</div>';
-      h += '<details class="kpwrap"><summary>النقاط شريحة بشريحة <span class="tiny muted">' + nlec.cards.length + ' شرائح</span></summary>';
+      h += '<details class="kpwrap"><summary>Slide-by-slide key points <span class="tiny muted">' + nlec.cards.length + ' slides</span></summary>';
       h += '<div class="card" style="padding:6px 14px">';
       nlec.cards.forEach(function (c) {
         var k = (c.b && c.b[0]) || '';
