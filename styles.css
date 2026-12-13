@@ -281,6 +281,15 @@ textarea.note{
   font-size:10px;color:var(--accent);font-weight:700;vertical-align:super;
   padding:0 2px;opacity:.9
 }
+.prose .par{
+  font-size:14.5px;line-height:1.95;color:var(--dim);margin:0 0 14px;
+  padding:8px 12px;border-inline-start:3px solid var(--accent);
+  background:rgba(127,127,127,.07);border-radius:8px;text-align:start
+}
+.prose .par .sn{
+  font-size:10px;color:var(--accent);font-weight:700;vertical-align:super;
+  padding:0 2px;opacity:.9
+}
 .kpwrap{margin-top:14px}
 .kpwrap>summary{
   list-style:none;cursor:pointer;padding:12px 14px;border:1px solid var(--line2);
