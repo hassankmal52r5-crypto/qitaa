@@ -219,7 +219,7 @@
       '<div class="progline"><i style="width:' + pct + '%"></i></div></div>';
     h += '<div class="card"><div style="font-size:19px;font-weight:750;line-height:1.35">' + esc(lec.title) + '</div>' +
       '<div class="small muted" style="direction:rtl;text-align:start;margin-top:4px">' + esc(lec.titleAr) + '</div>' +
-      '<div class="tiny muted" style="margin-top:8px;letter-spacing:.05em">' + esc(lec.doctor) + ' · ' + lec.pages + ' slides · ' + cs.length + ' cards · ' + pct + '% known</div></div>';
+      '<div class="tiny muted" style="margin-top:8px;letter-spacing:.05em">' + (lec.doctor ? esc(lec.doctor) + ' · ' : '') + lec.pages + ' slides · ' + cs.length + ' cards · ' + pct + '% known</div></div>';
     if (lec.goals && lec.goals.length) {
       h += '<div class="card"><div class="tiny muted" style="letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px">By the end you can</div><ol style="margin:0;padding-inline-start:20px;font-size:14.5px;line-height:1.6">';
       lec.goals.forEach(function (g) { h += '<li>' + esc(g) + '</li>'; });
