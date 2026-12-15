@@ -1,18 +1,36 @@
-/* Qitaa service worker — offline app shell */
-var CACHE = 'qitaa-v84';
+/* Qitaa service worker - the app opens offline, cold, with no online-first step.
+
+   Why this version exists:
+   1. activate() deleted EVERY cache in this origin, not just its own. All four study apps live
+      under the same github.io origin, so every Qitaa deploy wiped my-3go's, Ayat Study's and Jino
+      Study's offline copies as well - which is why they then asked to be opened online first.
+      It now deletes only caches whose name starts with "qitaa-", and only once the new cache
+      really holds the shell.
+   2. content.js - the file that defines the app's whole data model, loaded directly by index.html -
+      was missing from the precache list, so an open that did not already have it cached failed the
+      boot screen with "The app did not start. Try again."
+   3. The shell was network first, so a cold start waited on the network before it could render.
+      It is now cache first with a quiet background refresh: the app paints from cache immediately,
+      and a new build still lands because BUILD names the cache (a deploy installs a new worker,
+      which fills a new cache and takes control).
+   Cache lookups fall back to the same path with the query string ignored, so a file cached under
+   one ?v= is still served when the page asks for another.
+*/
+var BUILD = '2026-12-15T1130';
+var CACHE = 'qitaa-' + BUILD;
+var PREFIX = 'qitaa-';
 var ASSETS = [
-  './',
+'./',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.webmanifest',
   './icon.svg',
-  './icon-192.png',
-  './icon-512.png',
   './content-cl-a.js',
   './content-cl-b.js',
   './content-cl-c.js',
   './content-cl.js',
+  './content.js',
   './content-ct.js',
   './content-mri.js',
   './content-np-a.js',
@@ -156,13 +174,8 @@ var ASSETS = [
   './figs-cl-g2-97.js',
   './figs-cl-g2-98.js',
   './figs-cl-g2-99.js',
-  './figs-ct-1.js',
-  './figs-ct-2.js',
-  './figs-ct-3.js',
-  './figs-ct-4.js',
   './figs-ct-5.js',
   './figs-ct-6.js',
-  './figs-ct-7.js',
   './figs-ct-g2-1.js',
   './figs-ct-g2-2.js',
   './figs-ct-g2-3.js',
@@ -174,15 +187,10 @@ var ASSETS = [
   './figs-ct-g2-9.js',
   './figs-mri-g2-1.js',
   './figs-np-1.js',
-  './figs-np-10.js',
   './figs-np-2.js',
   './figs-np-3.js',
   './figs-np-4.js',
   './figs-np-5.js',
-  './figs-np-6.js',
-  './figs-np-7.js',
-  './figs-np-8.js',
-  './figs-np-9.js',
   './figs-np-g2-1.js',
   './figs-np-g2-10.js',
   './figs-np-g2-11.js',
@@ -258,8 +266,6 @@ var ASSETS = [
   './figs-rb-1.js',
   './figs-rb-2.js',
   './figs-rb-3.js',
-  './figs-rb-4.js',
-  './figs-rb-5.js',
   './figs-rb-g2-1.js',
   './figs-rb-g2-2.js',
   './figs-rb-g2-3.js',
@@ -343,56 +349,150 @@ var ASSETS = [
   './figs-t2-g2-9.js'
 ];
 
+function keep(cache, url) {
+  return fetch(new Request(url, { cache: 'reload' })).then(function (r) {
+    if (r && r.ok) return cache.put(url, r).catch(function () {});
+    return null;
+  }).catch(function () { return null; });
+}
+
+function pool(items, fn) {
+  var i = 0;
+  function run() {
+    if (i >= items.length) return Promise.resolve();
+    var item = items[i++];
+    return Promise.resolve(fn(item)).catch(function () {}).then(run);
+  }
+  var lanes = [];
+  for (var n = 0; n < Math.min(6, items.length); n++) lanes.push(run());
+  return Promise.all(lanes);
+}
+
+async function fill(cache) {
+  var urls = ASSETS.slice();
+  try {
+    var r = await fetch('index.html?b=' + BUILD, { cache: 'no-store' });
+    if (r && r.ok) {
+      var html = await r.text();
+      var page = new Response(html, { headers: r.headers });
+      await cache.put('./index.html', page.clone()).catch(function () {});
+      await cache.put('./', page).catch(function () {});
+      var re = /<(?:script|link)[^>]*(?:src|href)=["']([^"'#]+)["']/gi, m;
+      while ((m = re.exec(html))) {
+        var u = m[1];
+        if (/^https?:|^\/\//.test(u)) continue;
+        urls.push(u);
+      }
+    }
+  } catch (e) {}
+  var seen = {}, list = [];
+  for (var i = 0; i < urls.length; i++) { if (!seen[urls[i]]) { seen[urls[i]] = 1; list.push(urls[i]); } }
+  await pool(list, function (u) { return keep(cache, u); });
+}
+
+async function lookup(key) {
+  try {
+    var cur = await caches.open(CACHE);
+    var hit = await cur.match(key);
+    if (hit) return hit;
+    hit = await cur.match(key, { ignoreSearch: true });
+    if (hit) return hit;
+  } catch (e) {}
+  try {
+    var keys = await caches.keys();
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i] === CACHE || keys[i].indexOf(PREFIX) !== 0) continue;
+      var c = await caches.open(keys[i]);
+      var h = await c.match(key);
+      if (!h) h = await c.match(key, { ignoreSearch: true });
+      if (h) return h;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function refresh(req) {
+  fetch(req.url, { cache: 'no-cache' }).then(function (r) {
+    if (!r || !r.ok) return;
+    caches.open(CACHE).then(function (c) { c.put(req, r.clone()).catch(function () {}); }).catch(function () {});
+  }).catch(function () {});
+}
+
 self.addEventListener('install', function (e) {
-  e.waitUntil(
-    caches.open(CACHE).then(function (c) {
-      return Promise.all(ASSETS.map(function (u) {
-        return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
-      }));
-    }).then(function () { return self.skipWaiting(); })
-  );
+  e.waitUntil(caches.open(CACHE).then(function (c) { return fill(c); }).catch(function () {}).then(function () {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (err) {}
+    return self.skipWaiting();
+  }).catch(function () {}));
 });
 
 self.addEventListener('activate', function (e) {
-  e.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (k) { if (k !== CACHE) return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
-  );
+  e.waitUntil((async function () {
+    try {
+      var c = await caches.open(CACHE);
+      var shell = await c.match('./index.html') || await c.match('./');
+      /* only this app's caches, and only once the new one can serve the shell */
+      if (shell) {
+        var keys = await caches.keys();
+        var mine = keys.filter(function (k) { return k !== CACHE && k.indexOf(PREFIX) === 0; });
+        await Promise.all(mine.map(function (k) { return caches.delete(k); }));
+      }
+    } catch (err) {}
+    try { await self.clients.claim(); } catch (err) {}
+  })());
 });
 
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
-  var url = new URL(req.url);
+  var url;
+  try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
-    /* network first, so a new deploy is picked up on the next online load */
-    e.respondWith(
-      fetch(req).then(function (res) {
-        if (res && res.status === 200) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
+    e.respondWith((async function () {
+      var hit = await lookup('./index.html') || await lookup('./');
+      if (hit) {
+        fetch('index.html?b=' + BUILD, { cache: 'no-store' }).then(function (r) {
+          if (!r || !r.ok) return;
+          caches.open(CACHE).then(function (c) {
+            var copy = r.clone();
+            c.put('./index.html', copy).catch(function () {});
+            c.put('./', r).catch(function () {});
+          }).catch(function () {});
+        }).catch(function () {});
+        return hit;
+      }
+      try {
+        var res = await fetch(req);
+        if (res && res.ok) {
+          var c = await caches.open(CACHE);
+          c.put('./index.html', res.clone()).catch(function () {});
         }
         return res;
-      }).catch(function () {
-        return caches.match('./index.html').then(function (hit) { return hit || caches.match('./'); });
-      })
-    );
+      } catch (err) {
+        var shell = await lookup('./');
+        return shell || Response.error();
+      }
+    })());
     return;
   }
 
-  /* network first so a deploy shows up immediately; cache is the offline fallback */
-  e.respondWith(
-    fetch(req).then(function (res) {
-      if (res && res.status === 200) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+  e.respondWith((async function () {
+    var hit = await lookup(req);
+    if (hit) {
+      if (/\.(?:js|css|json|webmanifest)$/i.test(url.pathname)) refresh(req);
+      return hit;
+    }
+    try {
+      var res = await fetch(req);
+      if (res && res.ok) {
+        var c = await caches.open(CACHE);
+        c.put(req, res.clone()).catch(function () {});
       }
       return res;
-    }).catch(function () {
-      return caches.match(req).then(function (hit) { return hit || caches.match('./index.html'); });
-    })
-  );
+    } catch (err) {
+      var shell = await lookup('./index.html');
+      return shell || Response.error();
+    }
+  })());
 });
